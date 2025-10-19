@@ -44,8 +44,15 @@ func main() {
 	// list handler presensi
 	api.POST("/presensi", handlerPresensi.CreatePresensi)
 
+	// dependency injection user
+	repoUser := repository.NewRepositoryUser(database.DB)
+	serviceUser := service.NewServiceUser(repoUser)
+	handlerUser := handler.NewHandlerUser(serviceUser) // untuk operasi data user
+
+	handlerAuth := handler.NewHandlerAuth(serviceUser) // untuk login
+
 	// endpoint login sebelum bisa mengakses endpoint lainnya
-	api.POST("/login", handler.Login()) // contoh penggunaan rate limiter pada handler login
+	api.POST("/login", handlerAuth.Login()) // contoh penggunaan rate limiter pada handler login
 
 	// Laporan (masukkan juga ke dalam grup)
 	laporan := r.Group("/laporan")
@@ -59,11 +66,6 @@ func main() {
 
 		// list handler role
 		api.GET("/role", handlerRole.GetAllRole)
-
-		// dependency injection user
-		repoUser := repository.NewRepositoryUser(database.DB)
-		serviceUser := service.NewServiceUser(repoUser)
-		handlerUser := handler.NewHandlerUser(serviceUser)
 
 		// list handler user
 		api.GET("/user", handlerUser.GetAllUser)

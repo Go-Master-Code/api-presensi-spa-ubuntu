@@ -2,10 +2,7 @@ package handler
 
 import (
 	"api-presensi/helper"
-	"api-presensi/internal/auth"
-	"api-presensi/internal/database"
-	"api-presensi/internal/model"
-	"api-presensi/internal/utils/crypto"
+	"api-presensi/internal/service"
 
 	"github.com/gin-gonic/gin"
 )
@@ -15,7 +12,15 @@ type LoginInput struct {
 	Password string `json:"password" binding:"required"`
 }
 
-func Login() gin.HandlerFunc {
+type handlerAuth struct {
+	service service.ServiceUser
+}
+
+func NewHandlerAuth(service service.ServiceUser) *handlerAuth {
+	return &handlerAuth{service}
+}
+
+func (h *handlerAuth) Login() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var input LoginInput
 
@@ -26,33 +31,21 @@ func Login() gin.HandlerFunc {
 			return
 		}
 
-		// sumber data login dari db
-		var user model.User
-		err = database.DB.Where("username = ?", input.Username).First(&user).Error
+		token, err := h.service.Login(input.Username, input.Password)
 		if err != nil {
-			helper.ErrorDataNotFound(c)
+			if err.Error() == "user tidak ditemukan" {
+				helper.ErrorUsernameNotFound(c)
+			}
+			if err.Error() == "password salah" {
+				helper.ErrorWrongPassword(c)
+			}
+			if err.Error() == "gagal generate token" {
+				helper.ErrorGenerateToken(c)
+			}
 			return
 		}
 
-		// CheckPassword(plain text, password di DB) -> input.Password adalah plain text dari request body user
-		valid := crypto.CheckPassword(input.Password, user.Password)
-
-		// DEBUG input password user dan password db
-		// log.Println("password IN: " + input.Password)
-		// log.Println("password DB: " + user.Password)
-
-		if valid {
-			// jika username ada dan password sama
-			token, err := auth.GenerateToken(user.Username, user.Role.Nama)
-
-			if err != nil {
-				helper.ErrorGenerateToken(c, err)
-				return
-			}
-
-			helper.StatusSuksesGetData(c, token)
-		} else { // jika password salah
-			helper.ErrorWrongPassword(c)
-		}
+		// return response token
+		helper.StatusSuksesGetData(c, token)
 	}
 }

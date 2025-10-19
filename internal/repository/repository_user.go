@@ -9,6 +9,7 @@ import (
 type RepositoryUser interface {
 	GetAllUser() ([]model.User, error)
 	GetUserByID(id int) (model.User, error)
+	GetUserByUsername(username string) (model.User, error)
 	GetUserLikeByUserName(name string) ([]model.User, error)
 	GetUserLikeByEmail(email string) ([]model.User, error)
 	DeleteUserByID(id int) (model.User, error)
@@ -36,6 +37,12 @@ func (r *repositoryUser) GetAllUser() ([]model.User, error) {
 func (r *repositoryUser) GetUserByID(id int) (model.User, error) {
 	var user model.User
 	err := r.db.Preload("Role").First(&user, id).Error
+	return user, err
+}
+
+func (r *repositoryUser) GetUserByUsername(username string) (model.User, error) {
+	var user model.User
+	err := r.db.Preload("Role").Where("username = ?", username).Find(&user).Error // cari username yang mengandung karakter name
 	return user, err
 }
 

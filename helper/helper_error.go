@@ -149,6 +149,14 @@ func ErrorHashingPassword(c *gin.Context, err error) {
 	})
 }
 
+func ErrorUsernameNotFound(c *gin.Context) {
+	c.JSON(http.StatusBadRequest, AllErrors{
+		Code:    http.StatusBadRequest,
+		Message: "username tidak ditemukan",
+		Error:   errors.New("username tidak ditemukan").Error(),
+	})
+}
+
 func ErrorWrongPassword(c *gin.Context) {
 	c.JSON(http.StatusBadRequest, AllErrors{
 		Code:    http.StatusBadRequest,
@@ -157,10 +165,10 @@ func ErrorWrongPassword(c *gin.Context) {
 	})
 }
 
-func ErrorGenerateToken(c *gin.Context, err error) {
+func ErrorGenerateToken(c *gin.Context) {
 	c.JSON(http.StatusInternalServerError, AllErrors{
 		Code:    http.StatusInternalServerError,
 		Message: "gagal generate token",
-		Error:   err.Error(),
+		Error:   errors.New("gagal generate token").Error(),
 	})
 }

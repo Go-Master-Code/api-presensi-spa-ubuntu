@@ -2,14 +2,18 @@ package service
 
 import (
 	"api-presensi/helper"
+	"api-presensi/internal/auth"
 	"api-presensi/internal/dto"
 	"api-presensi/internal/model"
 	"api-presensi/internal/repository"
+	"api-presensi/internal/utils/crypto"
+	"errors"
 )
 
 type ServiceUser interface {
 	GetAllUser() ([]dto.UserResponse, error)
 	GetUserByID(id int) (dto.UserResponse, error)
+	Login(username string, password string) (string, error)
 	GetUserLikeByUserName(name string) ([]dto.UserResponse, error)
 	GetUserLikeByEmail(email string) ([]dto.UserResponse, error)
 	DeleteUserByID(id int) (dto.UserResponse, error)
@@ -46,6 +50,25 @@ func (s *serviceUser) GetUserByID(id int) (dto.UserResponse, error) {
 	// convert model to dto
 	userDTO := helper.ConvertToDTOUserSingle(user)
 	return userDTO, nil
+}
+
+func (s *serviceUser) Login(username string, password string) (string, error) {
+	user, err := s.repo.GetUserByUsername(username)
+	if err != nil {
+		return "", errors.New("user tidak ditemukan")
+	}
+
+	// jika password tidak matching
+	if !crypto.CheckPassword(password, user.Password) {
+		return "", errors.New("password salah")
+	}
+
+	token, err := auth.GenerateToken(user.Username, user.Role.Nama)
+	if err != nil {
+		return "", errors.New("gagal generate token")
+	}
+
+	return token, nil
 }
 
 func (s *serviceUser) GetUserLikeByUserName(username string) ([]dto.UserResponse, error) {
